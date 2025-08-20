@@ -61,14 +61,25 @@ public class ExampleApplication {
 }
 ```
 
+The minimal configuration in your `application.properties` looks like this:
+
+```properties
+# define a base path for serving the REST API
+storage-explorer.api-path=/my-custom-api-path
+# enable the web application
+storage-explorer.ui-enabled=true
+```
+
+And you should reach the embedded Storage Explorer on `http://localhost:<portNumber>/se-ui`.
+
 ## External Configuration
 
 Using the above annotation will configure your embedded StorageExplorer with some sensible defaults, but you can further customise its behaviour using the following configuration properties in your `application.properties` file:
 
 | Property | Description | Default Value |
 | -------- | ----------- | ------------- |
-| `storage-explorer.api-path` | The base path where the explorer's REST API is served. Starts with a `/` and does not terminate with it. | null |
-| `storage-explorer.ui-enabled` | Whether to serve the web application for consuming the aforementioned REST API. | false |
+| `storage-explorer.api-path` | The base path where the explorer's REST API is served. Starts with a `/` and does not terminate with it. _Disabled by default._ | null |
+| `storage-explorer.ui-enabled` | Whether to serve the web application for consuming the aforementioned REST API. _Disabled by default._ | false |
 | `storage-explorer.ui-path` | The base path where the web application is served. **Must start and end with `/`!**. This property is only evaluated if `storage-explorer.ui-enabled=true` | /se-ui/ |
 | `storage-explorer.username` | The username to access the web application (if the default auth implementation is used). | |
 | `storage-explorer.password` | The password to access the web application (if the default auth implementation is used). | |
@@ -181,6 +192,21 @@ You can override this behaviour to supply your own custom authentication protoco
 
 ## 3. Web Application
 
+To enable the web application, turn on the corresponding flag in your `application.properties`:
+
+```properties
+storage-explorer.ui-enabled=true
+```
+
+By default, the application is served on `/se-ui/`. You can define a different base path by specifying the `storage-explorer.ui-path` property. Make sure it starts **and ends** with the `/` character.
+
+Whichever base path you choose, you should amend your security configuration and allow access to this path and all its children (e.g. `/se-ui/**`) when appropriate. **This starter makes no assumptions about the requested auth around the web application itself. Be mindful that your modifications to your application security config is only applied when suitable!**
+
 # Using the Web Application
+
+Visiting the configured `storage-explorer.ui-path` (assuming your server runs on port `8080`, this should be `http://localhost:8080/se-ui`) should redirect you to the login screen:
+
+<img width="1918" height="991" alt="image" src="https://github.com/user-attachments/assets/80d31850-4fb6-4e82-a99d-81037d4391b4" />
+
 
 # Customizing API Security
