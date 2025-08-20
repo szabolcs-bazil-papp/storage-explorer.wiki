@@ -206,7 +206,28 @@ Whichever base path you choose, you should amend your security configuration and
 
 Visiting the configured `storage-explorer.ui-path` (assuming your server runs on port `8080`, this should be `http://localhost:8080/se-ui`) should redirect you to the login screen:
 
-<img width="1918" height="991" alt="image" src="https://github.com/user-attachments/assets/80d31850-4fb6-4e82-a99d-81037d4391b4" />
+![login](https://github.com/user-attachments/assets/80d31850-4fb6-4e82-a99d-81037d4391b4)
 
+Assuming you left Storage Explorer's API security configuration at its default, you may log in with the values of your `storage-explorer.username` and `storage-explorer.password` properties (both empty by default).
+
+After log-in, you are greeted by the "Dashboard", where you can find a brief description of the client's capabilities:
+
+![dashboard](https://github.com/user-attachments/assets/0ff83126-3e4f-44df-ab9d-54aea83c211b)
+
+After executing any query on the `ArcScript` tab, the results of your last query are rendered on the bottom of the screen:
+
+![arcscript](https://github.com/user-attachments/assets/448d4410-2fe4-49cc-a060-7506cfe2e848)
+
+Double clicking any row opens the `Inspector` for the given entry:
+
+![inspector](https://github.com/user-attachments/assets/3cf2ec2a-4280-46db-8ff9-044fac7b7584)
+
+You can quick inspect entry denoted by `URI`s, by selecting a valid `URI` in the inspector's text content, and pressing the `Alt+I` key combination.
+
+By clicking the spinner button on the top of the tree, or pressing the `Ctrl+Shift+L` key combination, you are presented with a dialogue, where you can provide an exact URI to load directly:
+
+![loaderdialog](https://github.com/user-attachments/assets/6bce4c33-aaec-4919-ba74-f15ac42227d5)
+
+Your application state is not persisted: consider saving queries and `URI`s of interest locally!
 
 # Customizing API Security
