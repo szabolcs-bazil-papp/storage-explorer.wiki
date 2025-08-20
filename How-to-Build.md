@@ -38,8 +38,8 @@ In the repository root execute:
       java -jar lib\jflex-1.4.1.jar .\swing\src\main\java\com\aestallon\storageexplorer\swing\ui\arcscript\editor\ArcScriptTokenMaker.flex
     ```
 3. Open `swing/src/main/java/com/aestallon/storageexplorer/swing/ui/arcscript/editor/ArcScriptTokenMaker.java`
-    1. Remove the second occurrence of the [[[zzRefill]]] and [[[yyReset]]] methods
-    2. Change the initialisation of [[[zzBuffer]]] to uninitialized.
+    1. Remove the second occurrence of the `[[[zzRefill]]]` and `[[[yyReset]]]` methods
+    2. Change the initialisation of `[[[zzBuffer]]]` to uninitialized.
 
 ## Creating a Windows Installer
 
