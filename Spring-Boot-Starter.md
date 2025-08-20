@@ -1,22 +1,20 @@
 # Overview
 
-StorageExplorer is available as a Spring Boot Starter Java library to enhance Spring Boot applications utilising the [smartbit4all platform](https://github.com/smartbit4all/platform) for persistence, by providing remote access to query and inspect documents stored inside their ObjectStorage.
+The `spring-boot-starter` module augments your  [smartbit4all platform](https://github.com/smartbit4all/platform)-based Spring Boot application, by providing remote access to query and inspect documents stored inside your `ObjectStorage`.
 
-The library aims to be a "batteries included" single dependency, providing features in three distinct levels:
+This is a "batteries included" library that offers functionality at three levels:
 
-1. Provide Spring-compatible access to the `core` library's most important components through the `StorageIndexProvider` and `StorageIndexService` `@Bean`s, enabling programmatic introspection of your `ObjectStorage`.
-2. Serve a RESTful API to enable you to
-    - load document versions remotely for inspection
+1. **Core Services**: Programmatic access to core StorageExplorer components to enable introspection of your `ObjectStorage` via Spring `@Bean`s (`StorageIndexProvider`, `StorageIndexService`).
+2. **RESTful API**: Remote access to
+    - load document versions for inspection
     - execute queries against your `ObjectStorage` using the [ArcScript](https://github.com/szabolcs-bazil-papp/storage-explorer/wiki/ArcScript) query language
-3. Serve a web application to facilitate said inspection and queries - similarly how the H2 Database serves it's H2 Console web application.
+3. **Web Application**: An embedded web UI to visualize and explore your data, similarly to the H2 Database Console.
 
 # Getting Started
 
 ## Declaring the Dependency
 
 ### Maven
-
-Add the following to the `dependencies` section of your `pom.xml`:
 
 ```xml
 <dependency>
@@ -26,10 +24,7 @@ Add the following to the `dependencies` section of your `pom.xml`:
 </dependency>
 ```
 
-
 ### Gradle
-
-Add the following to the `dependencies` closure of your `build.gradle(.kts)`:
 
 #### Groovy
 
@@ -45,7 +40,7 @@ implementation("com.aestallon.storageexplorer:storageexplorer-spring-boot-starte
 
 ## Enabling the Library
 
-Annotate the main class of your application with `@EnableStorageExplorer`:
+Annotate any scanned `@Configuration` class of your application (e.g. the main class) with `@EnableStorageExplorer`:
 
 ```java
 package com.example;
@@ -61,7 +56,7 @@ public class ExampleApplication {
 }
 ```
 
-The minimal configuration in your `application.properties` looks like this:
+Add the minimal required configuration to your `application.properties`:
 
 ```properties
 # define a base path for serving the REST API
@@ -70,11 +65,11 @@ storage-explorer.api-path=/my-custom-api-path
 storage-explorer.ui-enabled=true
 ```
 
-And you should reach the embedded Storage Explorer on `http://localhost:<portNumber>/se-ui`.
+After starting your application, the web UI will be available at: `http://localhost:<portNumber>/se-ui`.
 
-## External Configuration
+## External Configuration Reference
 
-Using the above annotation will configure your embedded StorageExplorer with some sensible defaults, but you can further customise its behaviour using the following configuration properties in your `application.properties` file:
+You can customize the embedded StorageExplorer's behaviour using these properties in `application.properties`:
 
 | Property | Description | Default Value |
 | -------- | ----------- | ------------- |
@@ -88,11 +83,11 @@ Using the above annotation will configure your embedded StorageExplorer with som
 
 # Prerequisites for Accessing Various Features
 
-The Spring Boot Starter features 3 levels of facilities, as described in the first chapter. This facilities build on each other: You have to match the prerequisites for configuring the core services to let you serve the REST API, and similary, you have to serve the REST API to enable the web console.
+The three feature levels build upon each other. You need the core services for the API, and the API for the web UI.
 
 ## 1. Core Services
 
-Apart from using the `@EnableStorageExplorer` annotation, some beans must be present in your application context to enable the starter to autoconfigure the explorer.
+Apart from providing the above configuration, some beans must be present in your application context to enable autoconfiguration of the embedded StorageExplorer.
 
 ### If you are using a file system based `ObjectStorage`
 
@@ -132,7 +127,7 @@ Make sure to have an explicit `StorageSQL` bean defined in your application, alo
 
 ### Bean Overriding and Service Access
 
-Having configured the embedded explorer, two following two beans are available in your application context:
+Having configured the embedded explorer, the two following beans are available in your application context:
 
 - `StorageIndexProvider`, which is responsible for acquiring an instance of `StorageIndex` over your object storage, and
 - `StorageIndexService`, which enables you to run common StorageExplorer operations on your object storage, returning serialisable DTOs.
@@ -148,6 +143,8 @@ You may supply your own `@Bean`s of the above two types, by defining a custom be
   };
 }
 ```
+
+### ArcScript Availability
 
 > [!IMPORTANT]
 > StorageIndexService lets you execute _ArcScript queries_ against your object storage, but this Spring Boot starter library does not package or depend on the Groovy language library (which is necessary to run these scripts). To enable this aspect of the Storage Explorer, declare the relevant Groovy dependencies.
@@ -170,7 +167,7 @@ storage-explorer.api-path=/my-storage-explorer
 > The API path must start with a `/` character, but not end with `/`.
 > The API path should not conflict with any other paths your application is already serving!
 
-If you have Spring Security enabled in your application, this starter will automatically configure a `SecurityFilterChain` for your provided API path. The default implementation provides [HTTP Basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) using the (optionally) provided `storage-explorer.username` and `storage-explorer.password` credentials.
+If you have Spring Security enabled in your application, this starter will automatically configure a scoped `SecurityFilterChain` for your provided API path. The default implementation provides [HTTP Basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) using the (optionally) provided `storage-explorer.username` and `storage-explorer.password` credentials.
 
 You can override this behaviour to supply your own custom authentication protocol (see the **Customizing API Security** chapter). If you don't wish to do so, the default basic authentication is usually "enough" for local development. **It is strongly encouraged to provide a more robust authentication mechanism if you plan to enable remote access to the Storage Explorer REST API!**
 
@@ -228,7 +225,7 @@ By clicking the spinner button on the top of the tree, or pressing the `Ctrl+Shi
 
 ![loaderdialog](https://github.com/user-attachments/assets/6bce4c33-aaec-4919-ba74-f15ac42227d5)
 
-Your application state is not persisted: consider saving queries and `URI`s of interest locally!
+Your application state is not persisted. Consider saving queries and `URI`s of interest locally!
 
 # Customizing API Security
 
