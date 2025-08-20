@@ -231,3 +231,45 @@ By clicking the spinner button on the top of the tree, or pressing the `Ctrl+Shi
 Your application state is not persisted: consider saving queries and `URI`s of interest locally!
 
 # Customizing API Security
+
+For development usage, the bundled basic authentication should suffice. If you have different requirements, there are two approaches available:
+
+1. Defining a custom `AuthService`: this solution generally speaking does not interfere with the web application.
+2. Defining both a custom `AuthService` and a `ExplorerApiOncePerRequestFilterFactory`: this solution enables greater customisation, but likely breaks the web application.
+
+The web application handles auth in a simple, straightforward way:
+- Every route except `<ui-path>/login` is guarded
+- Attempting to log in calls the `<api-path>/verify` endpoint with the provided username-password pair.
+- If the login succeeded, the API returns a token. The client uses this token as is for the value for the `Authorization` header on every subsequent API call.
+- Receiving a `401` or `403` response code from any API call results in the token being cleared and the user is redirected to `<ui-path>/login` once more.
+
+Furthermore, the web application is prepared to handle auth implementations that want to signal the change in the `Authorization` header to be used by the client. After every successfull API call, the response headers are examined for the presence of the `StorageExplorer-Token-Changed`, and if present, its value is set as the new token going forward. A custom auth implementation may use of this feature if the generated header tokens are short lived (e.g. expiring JWT tokens).
+
+## 1. Defining a custom `AuthService`
+
+The embedded Storage Explorer API comes with the `AuthService` abstraction which is responsible for examining incoming verification requests and validating request `Authorization` headers. If the usage of the web application is required, it is generally recommended override this bean definition only.
+
+For example's sake, here is a naive `AuthService` bean using the platform's `OrgApi` abstraction:
+
+```java
+
+@Bean AuthService orgApiBasedAuthService(final OrgApi orgApi, final PasswordEncoder encoder) {
+  return new AuthService() {
+    @Override public String issueToken(String username, String password) {
+      final var user = orgApi.getUserByUsername(username);
+      if (user == null || !encoder.matches(user.getPassword(), password)) { return null; }
+      return JWT.generateToken(username); /* omitted for brevity */
+    }
+
+    @Override public boolean validateToken(String token) {
+      return JWT.check(token); /* omitted for brevity */
+    }
+  };
+}
+```
+
+## 2. Defining a `ExplorerApiOncePerRequestFilterFactory`
+
+Similarly, to customise what `OncePerRequestFilter` is used to secure the explorer API, you may define `ExplorerApiOncePerRequestFilterFactory` bean. The factory is called only once, so it is not recommended to define the wrapped `ExplorerApiOncePerRequestFilter` directly as a bean. This is done to alleviate user pain when autoconfiguring filters: it is too easy to have a filter be applied on all security contexts (not just one in particular), or have it not apply at all (when tinkering with filter registration beans).
+
+Generally speaking, if you don't need the bundled web application, there are no limits on what security you can configure over the provided REST API. If you do need the browser experience, consider implementing a solution which can be kickstarted by a pair of string inputs (such as username and password), and can be directly used as an `Authorization` header (considering the token auto-refresh capability with the `StorageExplorer-Token-Changed` header).
