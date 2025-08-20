@@ -1,4 +1,4 @@
-# What is it?
+# Overview
 
 StorageExplorer is available as a Spring Boot Starter Java library to enhance Spring Boot applications utilising the [smartbit4all platform](https://github.com/smartbit4all/platform) for persistence, by providing remote access to query and inspect documents stored inside their ObjectStorage.
 
@@ -81,7 +81,103 @@ The Spring Boot Starter features 3 levels of facilities, as described in the fir
 
 ## 1. Core Services
 
+Apart from using the `@EnableStorageExplorer` annotation, some beans must be present in your application context to enable the starter to autoconfigure the explorer.
+
+### If you are using a file system based `ObjectStorage`
+
+Make sure you have an explicit `StorageFS` bean defined in your application, such as:
+
+```java
+@Bean StorageFS objectStorage(ObjectDefinitionApi objectDefinitionApi) {  
+  return new StorageFS(new File("root-dir"), objectDefinitionApi);
+}
+```
+
+### If your `ObjectStorage` runs on a relational database
+
+Make sure to have an explicit `StorageSQL` bean defined in your application, along with a `JdbcTemplate` using the `DataSource` of the object storage.
+
+```java
+@Bean StorageSQL objectStorage(ObjectDefinitionApi objectDefinitionApi) {
+  return new StorageSQL(objectDefinitionApi);
+}
+
+@Bean JdbcTemplate jdbcTemplate(DataSource dataSource) {
+  return new JdbcTemplate(dataSource);
+}
+```
+
+> [!IMPORTANT]
+> Whichever `ObjectStorage` implementation you are using, make sure your `@Bean` method returns the explicit subclass, not just the `ObjectStorage` parent interface!
+
+> [!TIP]
+> If you are having troubles, run your application with the following flag in your `application.properties`
+>
+> ```properties
+>   debug=true
+> ```
+>
+> Confirm either `EmbeddedStorageExplorerAutoConfiguration.FileSystemConfiguration` or `EmbeddedStorageExplorerAutoConfiguration.RelationalDatabaseConfiguration` matched.
+
+### Bean Overriding and Service Access
+
+Having configured the embedded explorer, two following two beans are available in your application context:
+
+- `StorageIndexProvider`, which is responsible for acquiring an instance of `StorageIndex` over your object storage, and
+- `StorageIndexService`, which enables you to run common StorageExplorer operations on your object storage, returning serialisable DTOs.
+
+You may supply your own `@Bean`s of the above two types, by defining a custom bean method, e.g.:
+
+```java
+@Bean StorageIndexService myCustomStorageIndexService(StorageIndexProvider indexProvider) {
+  return new StorageIndexService() {
+    @Override public StorageIndexDto index(final IndexingMethod indexingMethod) {
+      throw new UnsupportedOperationException("this implementation is restricted to not perform expensive indexing operations!");
+    }
+  };
+}
+```
+
+> [!IMPORTANT]
+> StorageIndexService lets you execute _ArcScript queries_ against your object storage, but this Spring Boot starter library does not package or depend on the Groovy language library (which is necessary to run these scripts). To enable this aspect of the Storage Explorer, declare the relevant Groovy dependencies.
+>
+> On Gradle, this can be achieved by adding the following to the `dependencies` closure of your `build.gradle(.kts)` file:
+> ```groovy
+>  implementation 'org.apache.groovy:groovy:4.0.14'
+>  implementation 'org.apache.groovy:groovy-json:4.0.24'
+> ```
+
 ## 2. REST API
+
+To enable serving the REST API, you have to supply a base path for it in your `application.properties`:
+
+```properties
+storage-explorer.api-path=/my-storage-explorer
+```
+
+> [!IMPORTANT]
+> The API path must start with a `/` character, but not end with `/`.
+> The API path should not conflict with any other paths your application is already serving!
+
+If you have Spring Security enabled in your application, this starter will automatically configure a `SecurityFilterChain` for your provided API path. The default implementation provides [HTTP Basic authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) using the (optionally) provided `storage-explorer.username` and `storage-explorer.password` credentials.
+
+You can override this behaviour to supply your own custom authentication protocol (see the **Customizing API Security** chapter). If you don't wish to do so, the default basic authentication is usually "enough" for local development. **It is strongly encouraged to provide a more robust authentication mechanism if you plan to enable remote access to the Storage Explorer REST API!**
+
+> [!CAUTION]
+> If you are using the default auth implementation and have enabled remote access, make sure:
+>
+> - your application is served behind TLS - that is, only accessible behind an URL starting with `https://` 😉
+> - you have provided a sensible username/password combination
+> - your username/password combination is **not** available in plaintext (e.g. in your repository), but stored in a vault.
+
+> [!TIP]
+> If you are having troubles reaching the API, make sure it is properly autoconfigured: run your application with the following flag in your `application.properties`
+>
+> ```properties
+>   debug=true
+> ```
+>
+> Confirm that `EmbeddedStorageExplorerWebAutoConfiguration` is matched.
 
 ## 3. Web Application
 
