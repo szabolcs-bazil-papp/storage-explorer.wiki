@@ -22,6 +22,15 @@ If you need to update the application version, do so in all of its occurrences (
   - the `version` property of the `medivhPublisher` closure in `spring-boot-starter/build.gradle`
   - the `app-version` option in `distribution/win64.bat`
 
+Amend the contents of `~/.gradle/gradle.properties` (you may need to create this file):
+
+```properties
+sonatypeUsername=foo
+sonatypePassword=bar
+```
+
+Medivh publisher sadly requires the presence of this properties, and you need to supply these to let the build pass. If the directory does not exist on your machine, it will be created after your first attempt at building the project.
+
 # Building the Desktop Application
 
 In the repository root execute:
