@@ -19,6 +19,7 @@ You are going to need the following:
 If you need to update the application version, do so in all of its occurrences (sadly, there are many):
   - the `version` property in `buildSrc/src/main/groovy/buildlogic.java-conventions.gradle`
   - the `spring.application.version` in `app-swing/src/main/resources/application.properties`
+  - the `spring.application.version` in `app-cli/src/main/resources/application.properties`
   - the `version` property of the `medivhPublisher` closure in `spring-boot-starter/build.gradle`
   - the `app-version` option in `distribution/win64.bat`
 
