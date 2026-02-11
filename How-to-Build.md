@@ -22,6 +22,7 @@ If you need to update the application version, do so in all of its occurrences (
   - the `spring.application.version` in `app-cli/src/main/resources/application.properties`
   - the `version` property of the `medivhPublisher` closure in `spring-boot-starter/build.gradle`
   - the `app-version` option in `distribution/win64.bat`
+  - the `version` variable in `com.aestallon.storageexplorer.app.StorageExplorerApplication#initSplashScreen()`
 
 Amend the contents of `~/.gradle/gradle.properties` (you may need to create this file):
 
