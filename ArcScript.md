@@ -157,11 +157,12 @@ which will fetch every Dog stored in the `animals` schema, whose name is Daisy. 
 - `is` is your **operation**: we are looking for equality.
 - `'Daisy'` is your **expected value**.
 
-ArcScript recognises 5 **expected types**: `str` for strings, `num` for any numeric type (floating
+ArcScript recognises 6 **expected types**: `str` for strings, `num` for any numeric type (floating
 point or integral), `bool` for boolean values, `json` for complex types (against which you can match
-by specifying a map/JSON literal), and `list` for stored lists/collections nested inside an entry
+by specifying a map/JSON literal), `list` for stored lists/collections nested inside an entry
 (as opposed to the top-level `list`/`map` sourcing shown above, which targets a *stored collection
-itself*).
+itself*), and `time` for date/date-time values (see
+[Date and time comparisons](#date-and-time-comparisons)).
 
 Some **operations**, like `is`, `not`, `in`, `is_present` and `is_empty` are available for every
 type, while others are exclusive to a given type. For a full list of possible operations, consult
@@ -409,6 +410,119 @@ query {
 ```
 
 `between` is not supported for `bool`, `json` or `list` typed predicates.
+
+### Date and time comparisons
+
+`time` lets you match properties holding date or date-time values. Literals you write in the script
+must be ISO-8601 compliant — a `LocalDate`, a `LocalDateTime`, an `OffsetDateTime`, or a
+`ZonedDateTime`, in their respective standard notations:
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' is '2024-01-01' }                    // LocalDate
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' is '2024-01-01T10:15:30' }            // LocalDateTime
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' is '2024-01-01T10:15:30+02:00' }      // OffsetDateTime
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' is '2024-01-01T10:15:30+02:00[Europe/Budapest]' } // ZonedDateTime
+}
+```
+
+A malformed literals are rejected during parsing your script.
+
+The value stored against the property, on the other hand, is parsed **as leniently as possible**: it
+must be a string, and ArcScript tries to read it first as an `OffsetDateTime`, then a
+`LocalDateTime`, then a `LocalDate` (a space is also tolerated in place of the `T` separator, e.g.
+`'2024-01-01 10:15:30'`). If the stored value isn't a string, or none of the above succeeds, the
+property is treated the same as if it were absent: the predicate simply doesn't match.
+
+When comparing two date-times that both carry an offset/zone, ArcScript compares the actual instants
+in time they denote (so `'2024-01-01T12:00:00+02:00'` and `'2024-01-01T10:00:00Z'` are considered
+equal). Otherwise — whenever either side is a bare `LocalDate`/`LocalDateTime` — the comparison falls
+back to local, zone-less date-time semantics.
+
+Besides the universal `is`/`not`/`in`/`is_present`/`is_empty`, `time` supports the same
+`is_greater_than`/`is_lesser_than`/`between ... and` trio as `num` and `str`:
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' is_greater_than '2024-01-01' }
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' is_lesser_than '2024-01-01' }
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' between '2024-01-01' and '2024-12-31' } // inclusive range
+}
+```
+
+`time` additionally offers bucketing operations, useful for matching "falls on/in the same ... as"
+without having to compute an explicit range yourself:
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' in_the_day_of '2024-01-01' }   // same calendar day
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' in_the_hour_of '2024-01-01T10:00:00' } // same calendar day and hour
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' in_the_month_of '2024-01-01' }  // same calendar month and year
+}
+```
+
+```groovy
+query {
+  every 'Order'
+  from 'shop'
+  where { time 'placedAt' in_the_year_of '2024-01-01' }   // same calendar year
+}
+```
 
 ### Matching complex (`json`) properties
 
@@ -789,7 +903,7 @@ group           ::= '(' ( 'expr' | 'e' ) clause { ( 'and' | 'or' ) ( clause | gr
 
 predicate       ::= typedPredicate { ( 'and' | 'or' ) typedPredicate }
 typedPredicate  ::= strPredicate | numPredicate | boolPredicate
-                   | jsonPredicate | listPredicate
+                   | jsonPredicate | listPredicate | timePredicate
 ```
 
 Conditions are evaluated strictly left-to-right; `and`/`or` share one precedence level (no implicit
@@ -830,6 +944,16 @@ listOp          ::= commonOp
                    | 'all_match' clause
                    | 'none_match' clause
 
+timePredicate   ::= 'time' string timeOp
+timeOp          ::= commonOp
+                   | 'is_greater_than' isoString
+                   | 'is_lesser_than' isoString
+                   | 'between' isoString 'and' isoString
+                   | 'in_the_day_of' isoString
+                   | 'in_the_hour_of' isoString
+                   | 'in_the_month_of' isoString
+                   | 'in_the_year_of' isoString
+
 commonOp        ::= 'is' value
                    | 'not' value
                    | 'in' value { ',' value }
@@ -839,8 +963,10 @@ commonOp        ::= 'is' value
 
 `value` is a literal appropriate to the predicate's type (string, number, boolean, or a Groovy map
 literal for `json`). `jsonLiteral` is a Groovy closure describing a JSON object, e.g.
-`{ key value, key2 value2 }`. `between` is unsupported for `bool`, `json`, and `list`; literal `is`/
-`not`/`in` are likewise not interpreted for `list` — use the dedicated list operations instead.
+`{ key value, key2 value2 }`. `isoString` is a string literal holding an ISO-8601 `LocalDate`,
+`LocalDateTime`, `OffsetDateTime`, or `ZonedDateTime` — rejected immediately at script-build time if
+it isn't. `between` is unsupported for `bool`, `json`, and `list`; literal `is`/`not`/`in` are
+likewise not interpreted for `list` — use the dedicated list operations instead.
 
 ## `order` block
 
